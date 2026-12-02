@@ -202,8 +202,8 @@ public class InntektArbeidYtelseTjeneste {
      * @param dataset
      */
     public void kopierGrunnlagFraBehandlingOgBeholdResten(KoblingReferanse fraKobling,
-                                                        KoblingReferanse tilKobling,
-                                                        Set<Dataset> dataset) {
+                                                          KoblingReferanse tilKobling,
+                                                          Set<Dataset> dataset) {
         var origAggregat = hentGrunnlagFor(fraKobling);
         var eksisterendeGrunnlag = hentGrunnlagFor(tilKobling);
 
@@ -229,7 +229,7 @@ public class InntektArbeidYtelseTjeneste {
                                                                                                   InntektArbeidYtelseGrunnlag original,
                                                                                                   Set<Dataset> dataset) {
 
-        var builder = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(original, Optional.empty(), dataset);
+        var builder = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(original, dataset);
         if (dataset.contains(Dataset.INNTEKTSMELDING)) {
             var gjeldendeInntektsmeldinger = original.getInntektsmeldinger().map(InntektsmeldingAggregat::getInntektsmeldinger).orElse(List.of());
             var sisteEksisterendeInntektsmelding = finnSisteEksisterendeInntektsmelding(gjeldendeInntektsmeldinger);
@@ -279,7 +279,9 @@ public class InntektArbeidYtelseTjeneste {
                                                                          InntektArbeidYtelseGrunnlag kopierFra,
                                                                          Optional<InntektArbeidYtelseGrunnlag> eksisterendeGrunnlag,
                                                                          Set<Dataset> dataset) {
-        var builder = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(kopierFra, eksisterendeGrunnlag, dataset);
+        var builder = eksisterendeGrunnlag.map(it ->
+                InntektArbeidYtelseGrunnlagBuilder.kopierDelerFraOriginalTilEksisterende(kopierFra, it, dataset))
+            .orElse(InntektArbeidYtelseGrunnlagBuilder.kopierDeler(kopierFra, dataset));
         lagre(tilKobling, builder);
         return builder;
     }

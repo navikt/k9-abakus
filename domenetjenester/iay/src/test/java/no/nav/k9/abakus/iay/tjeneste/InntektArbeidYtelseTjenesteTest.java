@@ -98,6 +98,27 @@ class InntektArbeidYtelseTjenesteTest {
     }
 
     @Test
+    void skal_kopiere_opprettet_tidspunkt_fra_eksisterende_grunnlag() {
+        var fraBuilder = InntektArbeidYtelseGrunnlagBuilder.ny(UUID.randomUUID(), LocalDateTime.of(2026, 1, 1, 12, 0));
+        fraBuilder.medRegister(InntektArbeidYtelseAggregatBuilder.oppdatere(Optional.empty(), VersjonType.REGISTER));
+        var fraGrunnlag = fraBuilder.build();
+        var opprettetTidspunkt = LocalDateTime.of(2026, 2, 1, 12, 0);
+        var tilGrunnlag = InntektArbeidYtelseGrunnlagBuilder.ny(UUID.randomUUID(), opprettetTidspunkt).build();
+        var fraKobling = new KoblingReferanse(UUID.randomUUID());
+        var tilKobling = new KoblingReferanse(UUID.randomUUID());
+        var repository = Mockito.mock(InntektArbeidYtelseRepository.class);
+        Mockito.when(repository.hentInntektArbeidYtelseGrunnlagForBehandling(fraKobling)).thenReturn(Optional.of(fraGrunnlag));
+        Mockito.when(repository.hentInntektArbeidYtelseGrunnlagForBehandling(tilKobling)).thenReturn(Optional.of(tilGrunnlag));
+
+        new InntektArbeidYtelseTjeneste(repository).kopierGrunnlagFraBehandlingOgBeholdResten(fraKobling, tilKobling,
+            EnumSet.of(Dataset.REGISTER));
+
+        var lagret = hentLagretGrunnlag(repository, tilKobling);
+        assertThat(lagret.getOpprettetTidspunkt()).isEqualTo(opprettetTidspunkt);
+        assertThat(lagret.getRegisterVersjon().orElseThrow()).isSameAs(fraGrunnlag.getRegisterVersjon().orElseThrow());
+    }
+
+    @Test
     void skal_beholde_oppgitt_opptjening_v2_naar_register_kopieres() {
         var fraGrunnlag = nyttGrunnlag(true, "1");
         var tilGrunnlag = nyttGrunnlag(true, "2");

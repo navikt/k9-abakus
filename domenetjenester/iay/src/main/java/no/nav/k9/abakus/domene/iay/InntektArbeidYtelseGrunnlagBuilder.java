@@ -44,30 +44,55 @@ public class InntektArbeidYtelseGrunnlagBuilder {
         return kladd.map(InntektArbeidYtelseGrunnlagBuilder::oppdatere).orElseGet(InntektArbeidYtelseGrunnlagBuilder::nytt);
     }
 
-    public static InntektArbeidYtelseGrunnlagBuilder kopierDeler(InntektArbeidYtelseGrunnlag original, Optional<InntektArbeidYtelseGrunnlag> eksisterendeGrunnlag, Set<Dataset> dataset) {
+    public static InntektArbeidYtelseGrunnlagBuilder kopierDelerFraOriginalTilEksisterende(InntektArbeidYtelseGrunnlag original, InntektArbeidYtelseGrunnlag eksisterendeGrunnlag, Set<Dataset> dataset) {
+        final var kladd = new InntektArbeidYtelseGrunnlag(eksisterendeGrunnlag);
+
+        if (dataset.contains(Dataset.OPPGITT_OPPTJENING)) {
+            kladd.setOppgittOpptjening(original.getOppgittOpptjening().orElse(null));
+        }
+        if (dataset.contains(Dataset.OPPGITT_OPPTJENING_V2)) {
+            kladd.setOppgittOpptjeningAggregat(original.getOppgittOpptjeningAggregat().orElse(null));
+        }
+        if (dataset.contains(Dataset.OVERSTYRT_OPPGITT_OPPTJENING)) {
+            kladd.setOverstyrtOppgittOpptjening(original.getOverstyrtOppgittOpptjening().orElse(null));
+        }
+        if (dataset.contains(Dataset.INNTEKTSMELDING)) {
+            kladd.setInntektsmeldinger(original.getInntektsmeldinger().orElse(null));
+        }
+        if (dataset.contains(Dataset.REGISTER)) {
+            kladd.setRegister(original.getRegisterVersjon().orElse(null));
+        }
+        if (dataset.contains(Dataset.OVERSTYRT)) {
+            kladd.setInformasjon((original.getArbeidsforholdInformasjon().orElse(null)));
+            kladd.setSaksbehandlet(original.getSaksbehandletVersjon().orElse(null));
+        }
+        return new InntektArbeidYtelseGrunnlagBuilder(kladd);
+    }
+
+    public static InntektArbeidYtelseGrunnlagBuilder kopierDeler(InntektArbeidYtelseGrunnlag original, Set<Dataset> dataset) {
         final var kladd = new InntektArbeidYtelseGrunnlag(original);
 
         if (skalIkkeKopierMed(dataset, Dataset.OPPGITT_OPPTJENING)) {
-            kladd.setOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjening).orElse(null));
+            kladd.setOppgittOpptjening(null);
         }
         if (skalIkkeKopierMed(dataset, Dataset.OPPGITT_OPPTJENING_V2)) {
-            kladd.setOppgittOpptjeningAggregat(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjeningAggregat).orElse(null));
+            kladd.setOppgittOpptjeningAggregat(null);
         }
         if (skalIkkeKopierMed(dataset, Dataset.OVERSTYRT_OPPGITT_OPPTJENING)) {
-            kladd.setOverstyrtOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOverstyrtOppgittOpptjening).orElse(null));
+            kladd.setOverstyrtOppgittOpptjening(null);
         }
         if (skalIkkeKopierMed(dataset, Dataset.INNTEKTSMELDING)) {
-            kladd.setInntektsmeldinger(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getInntektsmeldinger).orElse(null));
+            kladd.setInntektsmeldinger(null);
         }
         if (skalIkkeKopierMed(dataset, Dataset.REGISTER)) {
-            kladd.setRegister(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getRegisterVersjon).orElse(null));
+            kladd.setRegister(null);
         }
         if (skalIkkeKopierMed(dataset, Dataset.OVERSTYRT)) {
-            kladd.setInformasjon(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getArbeidsforholdInformasjon)
-                .orElse(kladd.getArbeidsforholdInformasjon().map(it ->
-                    ArbeidsforholdInformasjonBuilder.oppdatere(it).tilbakestillOverstyringer().build()
-                ).orElse(null)));
-            kladd.setSaksbehandlet(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getSaksbehandletVersjon).orElse(null));
+            kladd.getArbeidsforholdInformasjon().ifPresent(it -> {
+                final var informasjonBuilder = ArbeidsforholdInformasjonBuilder.oppdatere(it).tilbakestillOverstyringer();
+                kladd.setInformasjon(informasjonBuilder.build());
+            });
+            kladd.setSaksbehandlet(null);
         }
         return new InntektArbeidYtelseGrunnlagBuilder(kladd);
     }
