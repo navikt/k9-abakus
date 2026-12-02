@@ -48,26 +48,26 @@ public class InntektArbeidYtelseGrunnlagBuilder {
         final var kladd = new InntektArbeidYtelseGrunnlag(original);
 
         if (skalIkkeKopierMed(dataset, Dataset.OPPGITT_OPPTJENING)) {
-            kladd.setOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjening).map(OppgittOpptjening::new).orElse(null));
+            kladd.setOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjening).orElse(null));
         }
         if (skalIkkeKopierMed(dataset, Dataset.OPPGITT_OPPTJENING_V2)) {
-            kladd.setOppgittOpptjeningAggregat(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjeningAggregat).map(OppgittOpptjeningAggregat::new).orElse(null));
+            kladd.setOppgittOpptjeningAggregat(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOppgittOpptjeningAggregat).orElse(null));
         }
         if (skalIkkeKopierMed(dataset, Dataset.OVERSTYRT_OPPGITT_OPPTJENING)) {
-            kladd.setOverstyrtOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOverstyrtOppgittOpptjening).map(OppgittOpptjening::new).orElse(null));
+            kladd.setOverstyrtOppgittOpptjening(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getOverstyrtOppgittOpptjening).orElse(null));
         }
         if (skalIkkeKopierMed(dataset, Dataset.INNTEKTSMELDING)) {
-            kladd.setInntektsmeldinger(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getInntektsmeldinger).map(InntektsmeldingAggregat::new).orElse(null));
+            kladd.setInntektsmeldinger(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getInntektsmeldinger).orElse(null));
         }
         if (skalIkkeKopierMed(dataset, Dataset.REGISTER)) {
-            kladd.setRegister(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getRegisterVersjon).map(InntektArbeidYtelseAggregat::new).orElse(null));
+            kladd.setRegister(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getRegisterVersjon).orElse(null));
         }
         if (skalIkkeKopierMed(dataset, Dataset.OVERSTYRT)) {
-            kladd.setInformasjon(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getArbeidsforholdInformasjon).map(ArbeidsforholdInformasjon::new)
+            kladd.setInformasjon(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getArbeidsforholdInformasjon)
                 .orElse(kladd.getArbeidsforholdInformasjon().map(it ->
                     ArbeidsforholdInformasjonBuilder.oppdatere(it).tilbakestillOverstyringer().build()
                 ).orElse(null)));
-            kladd.setSaksbehandlet(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getSaksbehandletVersjon).map(InntektArbeidYtelseAggregat::new).orElse(null));
+            kladd.setSaksbehandlet(eksisterendeGrunnlag.flatMap(InntektArbeidYtelseGrunnlag::getSaksbehandletVersjon).orElse(null));
         }
         return new InntektArbeidYtelseGrunnlagBuilder(kladd);
     }

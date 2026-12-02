@@ -62,12 +62,20 @@ class InntektArbeidYtelseTjenesteTest {
         new InntektArbeidYtelseTjeneste(repository).kopierGrunnlagFraBehandlingOgBeholdResten(fraKobling, tilKobling, EnumSet.of(dataset));
 
         var lagret = hentLagretGrunnlag(repository, tilKobling);
-        assertThat(lagret.getRegisterVersjon().map(InntektArbeidYtelseAggregat::getEksternReferanse))
-            .isEqualTo((dataset == Dataset.REGISTER ? fraGrunnlag : tilGrunnlag)
-                .getRegisterVersjon().map(InntektArbeidYtelseAggregat::getEksternReferanse));
-        assertThat(lagret.getSaksbehandletVersjon().map(InntektArbeidYtelseAggregat::getEksternReferanse))
-            .isEqualTo((dataset == Dataset.OVERSTYRT ? fraGrunnlag : tilGrunnlag)
-                .getSaksbehandletVersjon().map(InntektArbeidYtelseAggregat::getEksternReferanse));
+        assertThat(lagret.getRegisterVersjon().orElseThrow())
+            .isSameAs((dataset == Dataset.REGISTER ? fraGrunnlag : tilGrunnlag).getRegisterVersjon().orElseThrow());
+        assertThat(lagret.getSaksbehandletVersjon().orElseThrow())
+            .isSameAs((dataset == Dataset.OVERSTYRT ? fraGrunnlag : tilGrunnlag).getSaksbehandletVersjon().orElseThrow());
+        assertThat(lagret.getArbeidsforholdInformasjon().orElseThrow())
+            .isSameAs((dataset == Dataset.OVERSTYRT ? fraGrunnlag : tilGrunnlag).getArbeidsforholdInformasjon().orElseThrow());
+        assertThat(lagret.getInntektsmeldinger().orElseThrow())
+            .isSameAs((dataset == Dataset.INNTEKTSMELDING ? fraGrunnlag : tilGrunnlag).getInntektsmeldinger().orElseThrow());
+        assertThat(lagret.getOppgittOpptjening().orElse(null))
+            .isSameAs((dataset == Dataset.OPPGITT_OPPTJENING ? fraGrunnlag : tilGrunnlag).getOppgittOpptjening().orElse(null));
+        assertThat(lagret.getOverstyrtOppgittOpptjening().orElse(null))
+            .isSameAs((dataset == Dataset.OVERSTYRT_OPPGITT_OPPTJENING ? fraGrunnlag : tilGrunnlag).getOverstyrtOppgittOpptjening().orElse(null));
+        assertThat(lagret.getOppgittOpptjeningAggregat().orElse(null))
+            .isSameAs((dataset == Dataset.OPPGITT_OPPTJENING_V2 ? fraGrunnlag : tilGrunnlag).getOppgittOpptjeningAggregat().orElse(null));
         assertThat(lagret.getArbeidsforholdInformasjon().orElseThrow().getArbeidsforholdReferanser())
             .extracting(ArbeidsforholdReferanse::getEksternReferanse)
             .containsExactlyElementsOf((dataset == Dataset.OVERSTYRT ? fraGrunnlag : tilGrunnlag)
@@ -103,6 +111,8 @@ class InntektArbeidYtelseTjenesteTest {
             EnumSet.of(Dataset.REGISTER));
 
         var lagret = hentLagretGrunnlag(repository, tilKobling);
+        assertThat(lagret.getOppgittOpptjeningAggregat().orElseThrow())
+            .isSameAs(tilGrunnlag.getOppgittOpptjeningAggregat().orElseThrow());
         assertThat(lagret.getOppgittOpptjeningAggregat().orElseThrow().getOppgitteOpptjeninger())
             .extracting(OppgittOpptjening::getEksternReferanse)
             .containsExactlyElementsOf(tilGrunnlag.getOppgittOpptjeningAggregat().orElseThrow().getOppgitteOpptjeninger().stream()
