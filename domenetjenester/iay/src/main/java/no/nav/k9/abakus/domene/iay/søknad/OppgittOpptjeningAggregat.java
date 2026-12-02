@@ -48,6 +48,10 @@ public class OppgittOpptjeningAggregat extends BaseEntitet {
         }).collect(Collectors.toList()));
     }
 
+    public OppgittOpptjeningAggregat(OppgittOpptjeningAggregat oppgittOpptjeningAggregat) {
+        this(oppgittOpptjeningAggregat.getOppgitteOpptjeninger());
+    }
+
     public static OppgittOpptjeningAggregat ny(OppgittOpptjening oppgittOpptjening) {
         return new OppgittOpptjeningAggregat(List.of(oppgittOpptjening));
     }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,8 +31,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(gr.getSaksbehandletVersjon()).isPresent();
         assertThat(gr.getInntektsmeldinger()).isPresent();
 
-        var nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr,
-            EnumSet.of(Dataset.OPPGITT_OPPTJENING, Dataset.OVERSTYRT_OPPGITT_OPPTJENING, Dataset.INNTEKTSMELDING, Dataset.REGISTER,
+        var nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, EnumSet.of(Dataset.OPPGITT_OPPTJENING, Dataset.OVERSTYRT_OPPGITT_OPPTJENING, Dataset.INNTEKTSMELDING, Dataset.REGISTER,
                 Dataset.OVERSTYRT)).build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isPresent();

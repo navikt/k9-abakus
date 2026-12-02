@@ -24,6 +24,7 @@ import no.nav.abakus.iaygrunnlag.kodeverk.ArbeidType;
 import no.nav.abakus.iaygrunnlag.kodeverk.InntektskildeType;
 import no.nav.abakus.iaygrunnlag.kodeverk.InntektspostType;
 import no.nav.abakus.iaygrunnlag.kodeverk.YtelseType;
+import no.nav.abakus.iaygrunnlag.request.Dataset;
 import no.nav.k9.abakus.dbstoette.JpaExtension;
 import no.nav.k9.abakus.domene.iay.arbeidsforhold.ArbeidsforholdInformasjon;
 import no.nav.k9.abakus.domene.iay.arbeidsforhold.ArbeidsforholdInformasjonBuilder;
@@ -33,6 +34,7 @@ import no.nav.k9.abakus.domene.iay.søknad.OppgittAnnenAktivitet;
 import no.nav.k9.abakus.domene.iay.søknad.OppgittOpptjening;
 import no.nav.k9.abakus.domene.iay.søknad.OppgittOpptjeningBuilder;
 import no.nav.k9.abakus.felles.jpa.IntervallEntitet;
+import no.nav.k9.abakus.iay.InntektArbeidYtelseTjeneste;
 import no.nav.k9.abakus.kobling.Kobling;
 import no.nav.k9.abakus.kobling.KoblingReferanse;
 import no.nav.k9.abakus.kobling.repository.KoblingRepository;
@@ -56,6 +58,54 @@ class InntektArbeidYtelseRepositoryTest {
     public void setup() {
         repository = new InntektArbeidYtelseRepository(jpaExtension.getEntityManager());
         koblingRepository = new KoblingRepository(jpaExtension.getEntityManager());
+    }
+
+    @Test
+    void skal_kopiere_inntektsmeldinger_og_beholde_persisterte_datasett() {
+        var fraKobling = new Kobling(YtelseType.OMSORGSPENGER, new Saksnummer("12341234"), new KoblingReferanse(UUID.randomUUID()),
+            new AktørId("1231231231223"));
+        var tilKobling = new Kobling(YtelseType.OMSORGSPENGER, new Saksnummer("12341234"), new KoblingReferanse(UUID.randomUUID()),
+            new AktørId("1231231231223"));
+        koblingRepository.lagre(fraKobling);
+        koblingRepository.lagre(tilKobling);
+
+        var fraBuilder = InntektArbeidYtelseGrunnlagBuilder.nytt();
+        fraBuilder.setInntektsmeldinger(new InntektsmeldingAggregat(List.of(InntektsmeldingBuilder.builder()
+            .medArbeidsgiver(Arbeidsgiver.virksomhet(new OrgNummer("000000000")))
+            .medBeløp(BigDecimal.TEN)
+            .medJournalpostId("123123123")
+            .medMottattDato(LocalDate.now())
+            .medInnsendingstidspunkt(LocalDateTime.now())
+            .build())));
+        repository.lagre(fraKobling.getKoblingReferanse(), fraBuilder);
+
+        var tilBuilder = InntektArbeidYtelseGrunnlagBuilder.nytt();
+        tilBuilder.medRegister(InntektArbeidYtelseAggregatBuilder.oppdatere(Optional.empty(), VersjonType.REGISTER));
+        tilBuilder.medSaksbehandlet(InntektArbeidYtelseAggregatBuilder.oppdatere(Optional.empty(), VersjonType.SAKSBEHANDLET));
+        tilBuilder.medOppgittOpptjening(OppgittOpptjeningBuilder.ny());
+        tilBuilder.medOverstyrtOppgittOpptjening(OppgittOpptjeningBuilder.ny());
+        tilBuilder.medInformasjon(new ArbeidsforholdInformasjon());
+        repository.lagre(tilKobling.getKoblingReferanse(), tilBuilder);
+        var før = repository.hentInntektArbeidYtelseGrunnlagForBehandling(tilKobling.getKoblingReferanse()).orElseThrow();
+        var fra = repository.hentInntektArbeidYtelseGrunnlagForBehandling(fraKobling.getKoblingReferanse()).orElseThrow();
+
+        new InntektArbeidYtelseTjeneste(repository).kopierGrunnlagFraBehandlingOgBeholdResten(
+            fraKobling.getKoblingReferanse(), tilKobling.getKoblingReferanse(), Set.of(Dataset.INNTEKTSMELDING));
+
+        jpaExtension.getEntityManager().clear();
+        var etter = repository.hentInntektArbeidYtelseGrunnlagForBehandling(tilKobling.getKoblingReferanse()).orElseThrow();
+        assertThat(etter.getGrunnlagReferanse()).isNotEqualTo(før.getGrunnlagReferanse());
+        assertThat(etter.getRegisterVersjon().orElseThrow().getEksternReferanse())
+            .isEqualTo(før.getRegisterVersjon().orElseThrow().getEksternReferanse());
+        assertThat(etter.getSaksbehandletVersjon().orElseThrow().getEksternReferanse())
+            .isEqualTo(før.getSaksbehandletVersjon().orElseThrow().getEksternReferanse());
+        assertThat(etter.getOppgittOpptjening().orElseThrow().getId()).isEqualTo(før.getOppgittOpptjening().orElseThrow().getId());
+        assertThat(etter.getOverstyrtOppgittOpptjening().orElseThrow().getId())
+            .isEqualTo(før.getOverstyrtOppgittOpptjening().orElseThrow().getId());
+        assertThat(etter.getArbeidsforholdInformasjon().orElseThrow().getId())
+            .isEqualTo(før.getArbeidsforholdInformasjon().orElseThrow().getId());
+        assertThat(etter.getInntektsmeldinger().orElseThrow().getId()).isEqualTo(fra.getInntektsmeldinger().orElseThrow().getId());
+        assertThat(repository.erGrunnlagAktivt(før.getGrunnlagReferanse().getReferanse())).isFalse();
     }
 
     @Test

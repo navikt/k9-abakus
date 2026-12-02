@@ -67,7 +67,6 @@ import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessurs;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursActionType;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursResourceType;
 import no.nav.k9.felles.sikkerhet.abac.StandardAbacAttributtType;
-import no.nav.k9.felles.sikkerhet.abac.TilpassetAbacAttributt;
 
 @OpenAPIDefinition(tags = {@Tag(name = "iay-grunnlag")})
 @Path("/iay/grunnlag/v1")
@@ -229,6 +228,41 @@ public class GrunnlagRestTjeneste {
 
         return Response.ok().build();
     }
+
+    @POST
+    @Path("/synkroniser")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(description = "Kopier deler av grunnlag til annen kobling og beholder resten uendret", tags = "iay-grunnlag")
+    @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.FAGSAK)
+    @SuppressWarnings("findsecbugs:JAXRS_ENDPOINT")
+    public Response synkroniser(@NotNull @Valid KopierGrunnlagRequestAbac request) {
+        var ref = new KoblingReferanse(request.getNyReferanse());
+        var fraRef = new KoblingReferanse(request.getGammelReferanse());
+        var aktørId = new AktørId(request.getAktør().getIdent());
+        validerKoblingForDelvisKopiering(fraRef, aktørId, request.getYtelseType());
+        validerKoblingForDelvisKopiering(ref, aktørId, request.getYtelseType());
+
+        var koblingLås = Optional.ofNullable(koblingTjeneste.taSkrivesLås(ref)); // alltid ta lås før skrive operasjoner
+        validerKoblingForDelvisKopiering(ref, aktørId, request.getYtelseType());
+
+        setupLogMdcFraKoblingReferanse(ref);
+
+        iayTjeneste.kopierGrunnlagFraBehandlingOgBeholdResten(fraRef, ref, request.getDataset());
+
+        koblingLås.ifPresent(lås -> koblingTjeneste.oppdaterLåsVersjon(lås));
+
+        return Response.ok().build();
+    }
+
+    private void validerKoblingForDelvisKopiering(KoblingReferanse referanse, AktørId aktørId, YtelseType ytelseType) {
+        var kobling = koblingTjeneste.hentFor(referanse)
+            .orElseThrow(() -> new IllegalArgumentException("Kobling ikke knyttet til angitt aktør og ytelse"));
+        if (!Objects.equals(kobling.getAktørId(), aktørId) || !Objects.equals(kobling.getYtelseType(), ytelseType)) {
+            throw new IllegalArgumentException("Kobling ikke knyttet til angitt aktør og ytelse");
+        }
+    }
+
 
     private UUID utledSisteKjenteGrunnlagReferanseFraSpesifikasjon(InntektArbeidYtelseGrunnlagRequestAbacDto spesifikasjon) {
         final var sisteKjenteGrunnlagReferanse = spesifikasjon.getSisteKjenteGrunnlagReferanse();

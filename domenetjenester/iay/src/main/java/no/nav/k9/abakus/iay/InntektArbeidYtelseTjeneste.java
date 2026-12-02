@@ -197,6 +197,22 @@ public class InntektArbeidYtelseTjeneste {
     }
 
     /**
+     * Kopier grunnlag fra en behandling til en annen og behold deler som ikke kopieres i den andre behandlingen
+     *
+     * @param dataset
+     */
+    public void kopierGrunnlagFraBehandlingOgBeholdResten(KoblingReferanse fraKobling,
+                                                          KoblingReferanse tilKobling,
+                                                          Set<Dataset> dataset) {
+        var origAggregat = hentGrunnlagFor(fraKobling);
+        var eksisterendeGrunnlag = hentGrunnlagFor(tilKobling);
+
+        origAggregat.ifPresent(
+            inntektArbeidYtelseGrunnlag -> kopierDelerOgBeholdResten(tilKobling,
+                inntektArbeidYtelseGrunnlag, eksisterendeGrunnlag, dataset));
+    }
+
+    /**
      * Dersom det finnes en eller flere nyere inntektsmeldinger på en annen behandling på samme fagsak, så vil
      * disse kopieres til den angitte behandlingen. Dette trengs i tilfeller der en behandling har fått en ny
      * inntektsmelding, blitt henlagt, og en revurdering er opprettet basert på en tidligere behandling med vedtak
@@ -258,10 +274,14 @@ public class InntektArbeidYtelseTjeneste {
         return builder;
     }
 
-    private InntektArbeidYtelseGrunnlagBuilder kopierGrunnlagBeholdInntektsmeldinger(KoblingReferanse tilKobling,
-                                                                                     InntektArbeidYtelseGrunnlag original,
-                                                                                     Set<Dataset> dataset) {
-        var builder = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(original, dataset);
+
+    private InntektArbeidYtelseGrunnlagBuilder kopierDelerOgBeholdResten(KoblingReferanse tilKobling,
+                                                                         InntektArbeidYtelseGrunnlag kopierFra,
+                                                                         Optional<InntektArbeidYtelseGrunnlag> eksisterendeGrunnlag,
+                                                                         Set<Dataset> dataset) {
+        var builder = eksisterendeGrunnlag.map(it ->
+                InntektArbeidYtelseGrunnlagBuilder.kopierDelerFraOriginalTilEksisterende(kopierFra, it, dataset))
+            .orElse(InntektArbeidYtelseGrunnlagBuilder.kopierDeler(kopierFra, dataset));
         lagre(tilKobling, builder);
         return builder;
     }
@@ -302,7 +322,8 @@ public class InntektArbeidYtelseTjeneste {
             case FØRSTE -> List.of(første);
             case SISTE -> List.of(siste);
             case FØRSTE_OG_SISTE -> Objects.equals(første, siste) ? List.of(første) : List.of(første, siste);
-            default -> throw new UnsupportedOperationException("GrunnlagVersjon " + grunnlagVersjon + " er ikke støttet her for " + koblingId);
+            default ->
+                throw new UnsupportedOperationException("GrunnlagVersjon " + grunnlagVersjon + " er ikke støttet her for " + koblingId);
         };
 
     }
