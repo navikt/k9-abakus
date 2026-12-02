@@ -239,15 +239,29 @@ public class GrunnlagRestTjeneste {
     @SuppressWarnings("findsecbugs:JAXRS_ENDPOINT")
     public Response kopierDelvisOgLagre(@NotNull @Valid KopierGrunnlagRequestAbac request) {
         var ref = new KoblingReferanse(request.getNyReferanse());
+        var fraRef = new KoblingReferanse(request.getGammelReferanse());
+        var aktørId = new AktørId(request.getAktør().getIdent());
+        validerKoblingForDelvisKopiering(fraRef, aktørId, request.getYtelseType());
+        validerKoblingForDelvisKopiering(ref, aktørId, request.getYtelseType());
+
         var koblingLås = Optional.ofNullable(koblingTjeneste.taSkrivesLås(ref)); // alltid ta lås før skrive operasjoner
+        validerKoblingForDelvisKopiering(ref, aktørId, request.getYtelseType());
 
         setupLogMdcFraKoblingReferanse(ref);
 
-        iayTjeneste.kopierGrunnlagFraBehandlingOgBeholdResten(new KoblingReferanse(request.getGammelReferanse()), new KoblingReferanse(request.getNyReferanse()), request.getDataset());
+        iayTjeneste.kopierGrunnlagFraBehandlingOgBeholdResten(fraRef, ref, request.getDataset());
 
         koblingLås.ifPresent(lås -> koblingTjeneste.oppdaterLåsVersjon(lås));
 
         return Response.ok().build();
+    }
+
+    private void validerKoblingForDelvisKopiering(KoblingReferanse referanse, AktørId aktørId, YtelseType ytelseType) {
+        var kobling = koblingTjeneste.hentFor(referanse)
+            .orElseThrow(() -> new IllegalArgumentException("Kobling ikke knyttet til angitt aktør og ytelse"));
+        if (!Objects.equals(kobling.getAktørId(), aktørId) || !Objects.equals(kobling.getYtelseType(), ytelseType)) {
+            throw new IllegalArgumentException("Kobling ikke knyttet til angitt aktør og ytelse");
+        }
     }
 
 
