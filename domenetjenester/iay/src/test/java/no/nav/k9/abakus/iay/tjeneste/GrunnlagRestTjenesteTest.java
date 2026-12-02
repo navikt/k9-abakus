@@ -50,7 +50,7 @@ class GrunnlagRestTjenesteTest {
         when(koblingTjeneste.hentFor(new KoblingReferanse(tilReferanse)))
             .thenReturn(Optional.of(kobling(tilReferanse, AKTØR_ID, YTELSE_TYPE)));
 
-        var response = tjeneste.kopierDelvisOgLagre(request());
+        var response = tjeneste.synkroniser(request());
 
         assertThat(response.getStatus()).isEqualTo(200);
         verify(iayTjeneste).kopierGrunnlagFraBehandlingOgBeholdResten(
@@ -62,7 +62,7 @@ class GrunnlagRestTjenesteTest {
         when(koblingTjeneste.hentFor(new KoblingReferanse(fraReferanse)))
             .thenReturn(Optional.of(kobling(fraReferanse, ANNEN_AKTØR_ID, YTELSE_TYPE)));
 
-        assertThatThrownBy(() -> tjeneste.kopierDelvisOgLagre(request()))
+        assertThatThrownBy(() -> tjeneste.synkroniser(request()))
             .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(iayTjeneste);
     }
@@ -74,7 +74,7 @@ class GrunnlagRestTjenesteTest {
         when(koblingTjeneste.hentFor(new KoblingReferanse(tilReferanse)))
             .thenReturn(Optional.of(kobling(tilReferanse, AKTØR_ID, YtelseType.ENGANGSTØNAD)));
 
-        assertThatThrownBy(() -> tjeneste.kopierDelvisOgLagre(request()))
+        assertThatThrownBy(() -> tjeneste.synkroniser(request()))
             .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(iayTjeneste);
     }
@@ -86,7 +86,7 @@ class GrunnlagRestTjenesteTest {
         when(koblingTjeneste.hentFor(new KoblingReferanse(tilReferanse)))
             .thenReturn(Optional.of(kobling(tilReferanse, ANNEN_AKTØR_ID, YTELSE_TYPE)));
 
-        assertThatThrownBy(() -> tjeneste.kopierDelvisOgLagre(request()))
+        assertThatThrownBy(() -> tjeneste.synkroniser(request()))
             .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(iayTjeneste);
     }

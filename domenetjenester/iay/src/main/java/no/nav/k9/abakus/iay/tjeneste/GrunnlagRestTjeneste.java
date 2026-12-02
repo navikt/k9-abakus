@@ -67,7 +67,6 @@ import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessurs;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursActionType;
 import no.nav.k9.felles.sikkerhet.abac.BeskyttetRessursResourceType;
 import no.nav.k9.felles.sikkerhet.abac.StandardAbacAttributtType;
-import no.nav.k9.felles.sikkerhet.abac.TilpassetAbacAttributt;
 
 @OpenAPIDefinition(tags = {@Tag(name = "iay-grunnlag")})
 @Path("/iay/grunnlag/v1")
@@ -231,13 +230,13 @@ public class GrunnlagRestTjeneste {
     }
 
     @POST
-    @Path("/kopier-delvis")
+    @Path("/synkroniser")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(description = "Kopier deler av grunnlag til annen kobling og beholder resten uendret", tags = "iay-grunnlag")
     @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.FAGSAK)
     @SuppressWarnings("findsecbugs:JAXRS_ENDPOINT")
-    public Response kopierDelvisOgLagre(@NotNull @Valid KopierGrunnlagRequestAbac request) {
+    public Response synkroniser(@NotNull @Valid KopierGrunnlagRequestAbac request) {
         var ref = new KoblingReferanse(request.getNyReferanse());
         var fraRef = new KoblingReferanse(request.getGammelReferanse());
         var aktørId = new AktørId(request.getAktør().getIdent());
