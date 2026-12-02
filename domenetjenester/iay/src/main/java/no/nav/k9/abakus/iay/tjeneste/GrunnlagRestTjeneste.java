@@ -230,6 +230,27 @@ public class GrunnlagRestTjeneste {
         return Response.ok().build();
     }
 
+    @POST
+    @Path("/kopier-delvis")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(description = "Kopier deler av grunnlag til annen kobling og beholder resten uendret", tags = "iay-grunnlag")
+    @BeskyttetRessurs(action = BeskyttetRessursActionType.CREATE, resource = BeskyttetRessursResourceType.FAGSAK)
+    @SuppressWarnings("findsecbugs:JAXRS_ENDPOINT")
+    public Response kopierDelvisOgLagre(@NotNull @Valid KopierGrunnlagRequestAbac request) {
+        var ref = new KoblingReferanse(request.getNyReferanse());
+        var koblingLås = Optional.ofNullable(koblingTjeneste.taSkrivesLås(ref)); // alltid ta lås før skrive operasjoner
+
+        setupLogMdcFraKoblingReferanse(ref);
+
+        iayTjeneste.kopierGrunnlagFraBehandlingOgBeholdResten(new KoblingReferanse(request.getGammelReferanse()), new KoblingReferanse(request.getNyReferanse()), request.getDataset());
+
+        koblingLås.ifPresent(lås -> koblingTjeneste.oppdaterLåsVersjon(lås));
+
+        return Response.ok().build();
+    }
+
+
     private UUID utledSisteKjenteGrunnlagReferanseFraSpesifikasjon(InntektArbeidYtelseGrunnlagRequestAbacDto spesifikasjon) {
         final var sisteKjenteGrunnlagReferanse = spesifikasjon.getSisteKjenteGrunnlagReferanse();
         final var forespurtGrunnlagReferanse = spesifikasjon.getGrunnlagReferanse();

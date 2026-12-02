@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -17,6 +18,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
 
     @Test
     void kopier_deler_test() {
+        Optional<InntektArbeidYtelseGrunnlag> eksisterendeGrunnlag = Optional.empty();
         final var gr = new InntektArbeidYtelseGrunnlag(UUID.randomUUID(), LocalDateTime.now());
         gr.setOppgittOpptjening(OppgittOpptjeningBuilder.ny().build());
         gr.setOverstyrtOppgittOpptjening(OppgittOpptjeningBuilder.ny().build());
@@ -31,7 +33,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(gr.getInntektsmeldinger()).isPresent();
 
         var nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr,
-            EnumSet.of(Dataset.OPPGITT_OPPTJENING, Dataset.OVERSTYRT_OPPGITT_OPPTJENING, Dataset.INNTEKTSMELDING, Dataset.REGISTER,
+                eksisterendeGrunnlag, EnumSet.of(Dataset.OPPGITT_OPPTJENING, Dataset.OVERSTYRT_OPPGITT_OPPTJENING, Dataset.INNTEKTSMELDING, Dataset.REGISTER,
                 Dataset.OVERSTYRT)).build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isPresent();
@@ -40,7 +42,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(nyttGrunnlag.getSaksbehandletVersjon()).isPresent();
         assertThat(nyttGrunnlag.getInntektsmeldinger()).isPresent();
 
-        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, EnumSet.of(Dataset.INNTEKTSMELDING, Dataset.REGISTER, Dataset.OVERSTYRT))
+        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, eksisterendeGrunnlag, EnumSet.of(Dataset.INNTEKTSMELDING, Dataset.REGISTER, Dataset.OVERSTYRT))
             .build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isNotPresent();
@@ -49,7 +51,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(nyttGrunnlag.getSaksbehandletVersjon()).isPresent();
         assertThat(nyttGrunnlag.getInntektsmeldinger()).isPresent();
 
-        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, EnumSet.of(Dataset.REGISTER, Dataset.OVERSTYRT)).build();
+        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, eksisterendeGrunnlag, EnumSet.of(Dataset.REGISTER, Dataset.OVERSTYRT)).build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isNotPresent();
         assertThat(nyttGrunnlag.getOverstyrtOppgittOpptjening()).isNotPresent();
@@ -57,7 +59,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(nyttGrunnlag.getSaksbehandletVersjon()).isPresent();
         assertThat(nyttGrunnlag.getInntektsmeldinger()).isNotPresent();
 
-        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, EnumSet.of(Dataset.REGISTER)).build();
+        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, eksisterendeGrunnlag, EnumSet.of(Dataset.REGISTER)).build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isNotPresent();
         assertThat(nyttGrunnlag.getOverstyrtOppgittOpptjening()).isNotPresent();
@@ -65,7 +67,7 @@ class InntektArbeidYtelseGrunnlagBuilderTest {
         assertThat(nyttGrunnlag.getSaksbehandletVersjon()).isNotPresent();
         assertThat(nyttGrunnlag.getInntektsmeldinger()).isNotPresent();
 
-        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, Set.of()).build();
+        nyttGrunnlag = InntektArbeidYtelseGrunnlagBuilder.kopierDeler(gr, eksisterendeGrunnlag, Set.of()).build();
 
         assertThat(nyttGrunnlag.getOppgittOpptjening()).isNotPresent();
         assertThat(nyttGrunnlag.getOverstyrtOppgittOpptjening()).isNotPresent();
