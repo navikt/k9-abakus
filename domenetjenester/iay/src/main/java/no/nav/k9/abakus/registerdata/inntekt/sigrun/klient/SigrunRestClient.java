@@ -4,14 +4,11 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.time.Year;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import no.nav.k9.abakus.felles.samtidighet.UncheckedInterruptException;
 
-import org.apache.http.Header;
-import org.apache.http.message.BasicHeader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,6 +24,7 @@ import no.nav.k9.felles.konfigurasjon.konfig.KonfigVerdi;
 public class SigrunRestClient {
 
     private static final Year FØRSTE_PGI = Year.of(2017);
+    private static final Year FØRSTE_PGI_AKTIVITETSPENGER = Year.of(2023);
     private static final Logger LOG = LoggerFactory.getLogger(SigrunRestClient.class);
 
     private SystemUserOidcRestClient oidcRestClient;
@@ -49,7 +47,7 @@ public class SigrunRestClient {
 
     //api/v1/pensjonsgivendeinntektforfolketrygden
     public Optional<PgiFolketrygdenResponse> hentPensjonsgivendeInntektForFolketrygden(String fnr, Year år, Rettighetspakke rettighetspakke) {
-        if (år.isBefore(FØRSTE_PGI)) {
+        if (år.isBefore(getFørstePgiForRettighetspakke(rettighetspakke))) {
             return Optional.empty();
         }
 
@@ -60,14 +58,14 @@ public class SigrunRestClient {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new UncheckedInterruptException("En tråd ble interrupted mens den ventet på å få semafor",e);
+            throw new UncheckedInterruptException("En tråd ble interrupted mens den ventet på å få semafor", e);
         }
 
         try {
             LOG.info("Henter PGI fra Sigrun for {} med rettighetspakke {}", år, rettighetspakke != null ? rettighetspakke.getEksternkode() : "<mangler>");
             var request = new PensjonsgivendeInntektForFolketrygdenRequest(fnr, år.toString(), rettighetspakke);
             return oidcRestClient.postReturnsOptional(URI.create(url), request, PgiFolketrygdenResponse.class);
-        } catch (HttpStatuskodeException statuskodeException){
+        } catch (HttpStatuskodeException statuskodeException) {
             if (statuskodeException.getHttpStatuskode() == HttpURLConnection.HTTP_NOT_FOUND) {
                 // Håndtere konvensjon om 404 for tilfelle som ikke finnes hos SKE.
                 return Optional.empty();
@@ -77,6 +75,13 @@ public class SigrunRestClient {
             semaphore.release();
         }
 
+    }
+
+    private static Year getFørstePgiForRettighetspakke(Rettighetspakke rettighetspakke) {
+        return switch (rettighetspakke) {
+            case OMSORGSPENGER_PLEIEPENGER -> FØRSTE_PGI;
+            case AKTIVITETSPENGER -> FØRSTE_PGI_AKTIVITETSPENGER;
+        };
     }
 
 
